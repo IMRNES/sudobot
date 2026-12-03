@@ -535,10 +535,23 @@ async fn position_ladder(
         }
     };
 
+    // The expected slot has to be re-derived from the guild *as it is now*, not
+    // reused from `start`. The bulk reorder is a full permutation: it compacts every
+    // role it names, so the base role itself moves (from 22 to 1 in the guild that
+    // prompted this). Comparing the rungs' new positions against the old `start`
+    // reported `placed: 0` for a ladder that had in fact landed perfectly, which is
+    // the worst kind of warning — an operator reads it as breakage and goes looking
+    // for a problem that does not exist.
+    let expected_start =
+        match base.and_then(|role_id| after.get(&serenity::RoleId::new(role_id))) {
+            Some(role) => usize::from(role.position) + 1,
+            None => 1,
+        };
+
     let moved = ordered
         .iter()
         .enumerate()
-        .filter(|(slot, role_id)| slot_of(&after, role_id) == Some(start + *slot))
+        .filter(|(slot, role_id)| slot_of(&after, role_id) == Some(expected_start + *slot))
         .count();
 
     if moved != ordered.len() {
@@ -546,7 +559,7 @@ async fn position_ladder(
             guild_id = guild_id.get(),
             placed = moved,
             expected = ordered.len(),
-            start,
+            start = expected_start,
             "the ladder is not contiguous; a rung may sit above the bot's own role"
         );
     }
