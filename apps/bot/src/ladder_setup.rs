@@ -542,11 +542,10 @@ async fn position_ladder(
     // reported `placed: 0` for a ladder that had in fact landed perfectly, which is
     // the worst kind of warning — an operator reads it as breakage and goes looking
     // for a problem that does not exist.
-    let expected_start =
-        match base.and_then(|role_id| after.get(&serenity::RoleId::new(role_id))) {
-            Some(role) => usize::from(role.position) + 1,
-            None => 1,
-        };
+    let expected_start = match base.and_then(|role_id| after.get(&serenity::RoleId::new(role_id))) {
+        Some(role) => usize::from(role.position) + 1,
+        None => 1,
+    };
 
     let moved = ordered
         .iter()
